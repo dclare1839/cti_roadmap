@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>자율형 CTI 엔터프라이즈 에이전트 구축 6개월 로드맵</title>
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      overflow-wrap: anywhere;
+      background-color: #020617;
+      color: #f8fafc;
+      background-image: 
+        radial-gradient(circle at 15% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 35%),
+        radial-gradient(circle at 85% 10%, rgba(6, 182, 212, 0.08) 0%, transparent 35%);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #020617;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.6);
+    }
+    .checkbox-custom:checked {
+      background-color: #10b981;
+      border-color: #10b981;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200 pb-16">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-800 border border-emerald-500/50 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm font-medium">
+      <span id="toast-icon" class="text-emerald-400">✔</span>
+      <span id="toast-msg">저장되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Custom replacement for confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 text-rose-400 mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        <h3 class="text-lg font-bold text-white">진행률 초기화 확인</h3>
+      </div>
+      <p class="text-slate-300 text-sm leading-relaxed mb-6">
+        모든 체크리스트 완료 상태와 작성한 월별 학습 메모가 영구적으로 초기화됩니다. 계속하기 전에 JSON 백업을 권장합니다. 정말 초기화하시겠습니까?
+      </p>
+      <div class="flex justify-end gap-3">
+        <button id="cancel-reset-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium transition">취소</button>
+        <button id="confirm-reset-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition">초기화 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input type="file" id="import-file-input" accept=".json" class="hidden">
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10">
+
+    <!-- Header & Overall Dashboard -->
+    <header class="glass-panel rounded-2xl p-6 sm:p-8 shadow-2xl mb-6 relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+      
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+        <div class="space-y-2 max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            SEC-AI ENGINEERING ROADMAP // 2026 EDITION
+          </div>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
+            자율형 사이버 위협 정보(CTI) 엔터프라이즈 에이전트 구축 6개월 로드맵
+          </h1>
+          <p class="text-slate-400 text-sm sm:text-base">
+            Cybersecurity + AI Engineering + Compliance 통합 실무 포트폴리오 트래커 (하루 1~2시간 / 총 180~360시간)
+          </p>
+        </div>
+
+        <!-- Backup & Reset Controls -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="exportProgress()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="현재 진행률 및 메모 JSON 백업">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            JSON 내보내기
+          </button>
+          <button onclick="document.getElementById('import-file-input').click()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer" title="JSON 백업 파일 불러오기">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            불러오기
+          </button>
+          <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/50 text-rose-300 text-xs sm:text-sm font-medium transition cursor-pointer" title="모든 진행 상황 초기화">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Stats & Overall Progress Bar -->
+      <div class="mt-8 pt-6 border-t border-slate-800/80 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Main Progress Bar -->
+        <div class="lg:col-span-7 space-y-2.5">
+          <div class="flex items-end justify-between">
+            <div>
+              <span class="text-xs font-mono uppercase tracking-wider text-slate-400">OVERALL COMPLETION</span>
+              <div class="text-2xl sm:text-3xl font-extrabold text-white flex items-baseline gap-2">
+                <span id="overall-percent" class="text-emerald-400 font-mono">0%</span>
+                <span class="text-xs sm:text-sm font-normal text-slate-400">전체 로드맵 달성률</span>
+              </div>
+            </div>
+            <span id="overall-fraction" class="text-sm font-mono font-semibold text-cyan-300 bg-cyan-950/50 border border-cyan-800/50 px-3 py-1 rounded-lg">
+              0 / 0 완료
+            </span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+            <div id="overall-bar" class="h-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-indigo-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Mini Stat Cards -->
+        <div class="lg:col-span-5 grid grid-cols-3 gap-3">
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 text-center">
+            <div class="text-xs text-slate-400 mb-1">완료 주차/항목</div>
+            <div id="stat-tasks" class="text-lg sm:text-xl font-bold font-mono text-white">0<span class="text-xs text-slate-500">/24</span></div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 text-center">
+            <div class="text-xs text-slate-400 mb-1">실습 프로젝트</div>
+            <div id="stat-projects" class="text-lg sm:text-xl font-bold font-mono text-cyan-400">0<span class="text-xs text-slate-500">/6</span></div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 text-center">
+            <div class="text-xs text-slate-400 mb-1">완료된 단계(월)</div>
+            <div id="stat-months" class="text-lg sm:text-xl font-bold font-mono text-indigo-400">0<span class="text-xs text-slate-500">/6</span></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs & Filter Bar -->
+    <nav class="sticky top-3 z-30 glass-panel rounded-2xl p-2.5 mb-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <!-- Tabs -->
+      <div id="nav-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 no-scrollbar">
+        <button data-tab="all" class="tab-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20">
+          전체 보기 (6개월)
+        </button>
+        <button data-tab="1" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
+          1개월차
+        </button>
+        <button data-tab="2" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
+          2개월차
+        </button>
+        <button data-tab="3" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
+          3개월차
+        </button>
+        <button data-tab="4" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
+          4개월차
+        </button>
+        <button data-tab="5" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
+          5개월차
+        </button>
+        <button data-tab="6" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-slate-300 hover:bg-slate-800">
+          6개월차
+        </button>
+        <div class="h-5 w-px bg-slate-700 mx-1 shrink-0"></div>
+        <button data-tab="reference" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition text-cyan-300 hover:bg-slate-800 flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          레퍼런스 & 보안 프레임워크
+        </button>
+      </div>
+
+      <!-- Incomplete Only Filter Toggle -->
+      <div id="filter-container" class="flex items-center justify-between md:justify-end gap-3 px-2">
+        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+          <input type="checkbox" id="incomplete-only-toggle" class="sr-only peer">
+          <div class="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500 relative border border-slate-700"></div>
+          <span class="text-xs sm:text-sm font-medium text-slate-300">미완료 항목만 보기</span>
+        </label>
+      </div>
+    </nav>
+
+    <!-- Roadmap Content Area -->
+    <main id="roadmap-container" class="space-y-8"></main>
+
+    <!-- Reference & Security Framework View (Hidden by default) -->
+    <section id="reference-container" class="hidden space-y-8">
+      
+      <!-- 1. Agent Loop Architecture Overview -->
+      <div class="glass-panel rounded-2xl p-6 sm:p-8">
+        <div class="flex items-center gap-2.5 mb-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono">CORE PARADIGM</span>
+          <h2 class="text-xl font-bold text-white">자율형 에이전트 4단계 루프 및 설계 원칙</h2>
+        </div>
+        <p class="text-slate-400 text-sm mb-6">
+          하드코딩된 규칙(Pydantic validation, RBAC, HITL)을 외부 안전 울타리로 배치하고, 내부에서 LLM이 자율적으로 추론하는 상호보완적 아키텍처입니다.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs font-mono text-emerald-400 mb-1">STEP 01 // PERCEIVE</div>
+            <h3 class="font-bold text-white mb-1.5">인지 (Perceive)</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">실행 환경으로부터 위협 쿼리(CVE ID, 로그 이벤트)를 수신하고 입력 데이터 샌드박스 분리 검증</p>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs font-mono text-cyan-400 mb-1">STEP 02 // THINK</div>
+            <h3 class="font-bold text-white mb-1.5">사고 (Think)</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">내재된 추론 능력을 통해 작업 계획을 동적 수립하고 필요한 도구 및 호출 순서를 결정</p>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs font-mono text-indigo-400 mb-1">STEP 03 // ACT</div>
+            <h3 class="font-bold text-white mb-1.5">행동 (Act)</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">MCP 및 OpenAPI 기반 도구(NVD, CISA KEV, EPSS)를 호출하여 외부 위협 데이터 수집</p>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs font-mono text-amber-400 mb-1">STEP 04 // VERIFY</div>
+            <h3 class="font-bold text-white mb-1.5">검증 (Verify)</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">Pydantic 스키마 및 근거성 검증 후 불충분 시 최대 반복 한도 내에서 재귀적 루프 재개</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Multi-Agent Architecture Patterns Comparison -->
+      <div class="glass-panel rounded-2xl p-6 sm:p-8">
+        <div class="flex items-center gap-2.5 mb-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-mono">ARCHITECTURE PATTERNS</span>
+          <h2 class="text-xl font-bold text-white">멀티 에이전트 아키텍처 패턴 비교 (Anthropic Framework)</h2>
+        </div>
+        <p class="text-slate-400 text-sm mb-6">업무 복잡도와 비용·지연 시간·제어 가능성 트레이드오프에 따른 CTI 시스템 최적 토폴로지 선택 가이드</p>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-300 bg-slate-950/60">
+                <th class="p-3.5 font-semibold">워크플로우 / 패턴</th>
+                <th class="p-3.5 font-semibold">동적 제어 주체</th>
+                <th class="p-3.5 font-semibold">주요 장점</th>
+                <th class="p-3.5 font-semibold">단점 / 트레이드오프</th>
+                <th class="p-3.5 font-semibold text-emerald-400">CTI 시스템 최적 적용 분야</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-300">
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-bold text-white font-mono">Prompt Chaining</td>
+                <td class="p-3.5">프로그래밍 코드</td>
+                <td class="p-3.5">높은 결정론적 안정성, 낮은 지연</td>
+                <td class="p-3.5 text-slate-400">동적 추론 불가, 예외 상황 대처 한계</td>
+                <td class="p-3.5 text-emerald-300">CVE ID 파싱 후 API 표준 입력 포맷 변환</td>
+              </tr>
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-bold text-white font-mono">Routing</td>
+                <td class="p-3.5">분류 모델/프롬프트</td>
+                <td class="p-3.5">전문 쿼리별 최적 하위 경로 분기</td>
+                <td class="p-3.5 text-slate-400">라우팅 오류 시 잘못된 결과 도출</td>
+                <td class="p-3.5 text-emerald-300">질의 유형 판단 (보안 정책 문의 vs 취약점 분석)</td>
+              </tr>
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-bold text-white font-mono">Parallelization</td>
+                <td class="p-3.5">코드 (Fan-out)</td>
+                <td class="p-3.5">처리 속도 향상, 다각도 검증 가능</td>
+                <td class="p-3.5 text-slate-400">토큰 소비량 급증, 결과 통합 로직 필요</td>
+                <td class="p-3.5 text-emerald-300">여러 CTI API (CVE, KEV, EPSS) 동시 조회</td>
+              </tr>
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-bold text-white font-mono">Orchestrator-Workers</td>
+                <td class="p-3.5">중앙 LLM</td>
+                <td class="p-3.5">복잡하고 예측 불가능한 작업 동적 분할</td>
+                <td class="p-3.5 text-slate-400">높은 토큰 비용, 중앙 오케스트레이터 병목</td>
+                <td class="p-3.5 text-emerald-300">종합 보안 위협 평가 및 공격 표면 연관 분석</td>
+              </tr>
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-bold text-white font-mono">Evaluator-Optimizer</td>
+                <td class="p-3.5">루프 내 평가 LLM</td>
+                <td class="p-3.5">응답 품질 및 근거성의 획기적 향상</td>
+                <td class="p-3.5 text-slate-400">피드백 루프로 인한 지연 시간 증가</td>
+                <td class="p-3.5 text-emerald-300">CTI 최종 보안 권고안 및 분석 보고서 검수</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. OWASP Top 10 GenAI 2025 Key Risks -->
+      <div class="glass-panel rounded-2xl p-6 sm:p-8">
+        <div class="flex items-center gap-2.5 mb-2">
+          <span class="px-2.5 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono">OWASP LLM 2025</span>
+          <h2 class="text-xl font-bold text-white">OWASP Top 10 GenAI 2025 주요 취약점 및 대응 아키텍처</h2>
+        </div>
+        <p class="text-slate-400 text-sm mb-6">자율형 CTI 에이전트 환경에서 발생하는 핵심 보안 위협과 시스템 수준 심층 방어(Defense-in-Depth) 메커니즘</p>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-300 bg-slate-950/60">
+                <th class="p-3.5 font-semibold">Risk ID</th>
+                <th class="p-3.5 font-semibold">취약점 명칭 (2025)</th>
+                <th class="p-3.5 font-semibold">CTI 에이전트 내 위협 시나리오</th>
+                <th class="p-3.5 font-semibold text-cyan-400">시스템 수준 아키텍처 대응 방안</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-300">
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-mono font-bold text-rose-400">LLM01:2025</td>
+                <td class="p-3.5 font-bold text-white">Prompt Injection</td>
+                <td class="p-3.5">외부 취약점 리포트에 숨겨진 악성 지시문으로 에이전트 하이재킹</td>
+                <td class="p-3.5 text-cyan-300">입력 데이터 샌드박스 분리, 사용자 쿼리 및 외부 데이터 맥락 격리</td>
+              </tr>
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-mono font-bold text-rose-400">LLM02:2025</td>
+                <td class="p-3.5 font-bold text-white">Sensitive Info Disclosure</td>
+                <td class="p-3.5">CTI 보고서 생성 중 내부 시스템 IP 또는 API 인증 토큰 유출</td>
+                <td class="p-3.5 text-cyan-300">PII 필터링 및 출력 구간 시맨틱 패턴 거부 검증기 적용</td>
+              </tr>
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-mono font-bold text-rose-400">LLM05:2025</td>
+                <td class="p-3.5 font-bold text-white">Improper Output Handling</td>
+                <td class="p-3.5">에이전트가 생성한 파싱되지 않은 코드가 시스템 명령어로 직접 실행</td>
+                <td class="p-3.5 text-cyan-300">Pydantic 스키마 검증 강제 및 쉘 명령어 직접 실행 차단</td>
+              </tr>
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-mono font-bold text-rose-400">LLM06:2025</td>
+                <td class="p-3.5 font-bold text-white">Excessive Agency</td>
+                <td class="p-3.5">에이전트가 승인 없이 위협 대응용 방화벽 차단 정책을 임의 적용</td>
+                <td class="p-3.5 text-cyan-300">Least Privilege 툴 허용목록 및 LangGraph HITL 승인 엣지 배치</td>
+              </tr>
+              <tr class="hover:bg-slate-800/30">
+                <td class="p-3.5 font-mono font-bold text-rose-400">LLM07:2025</td>
+                <td class="p-3.5 font-bold text-white">System Prompt Leakage</td>
+                <td class="p-3.5">적대적 프롬프트 질의를 통해 내부 시스템 지침 및 역할 유출</td>
+                <td class="p-3.5 text-cyan-300">시스템 프리앰블 은닉 기술 및 프롬프트 재정의 차단 지침 부여</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 4. Public Cybersecurity Data Sources & Evaluation Metrics -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Data Sources -->
+        <div class="glass-panel rounded-2xl p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="px-2.5 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-mono">CTI DATA FEEDS</span>
+            <h2 class="text-lg font-bold text-white">실습용 공개 사이버 보안 데이터 소스</h2>
+          </div>
+          <div class="space-y-3">
+            <a href="https://nvd.nist.gov/developers/vulnerabilities" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 transition group">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white group-hover:text-emerald-400 transition">NVD CVE API</span>
+                <span class="text-xs font-mono text-slate-400">nvd.nist.gov ↗</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">CVE 식별자, CVSS 심각도 점수 및 취약점 상세 메타데이터</p>
+            </a>
+            <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 transition group">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white group-hover:text-emerald-400 transition">CISA KEV (Known Exploited Vulnerabilities)</span>
+                <span class="text-xs font-mono text-slate-400">cisa.gov ↗</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">실제 야생(In-the-Wild)에서 악용이 확인된 취약점 카탈로그 및 JSON 피드</p>
+            </a>
+            <a href="https://www.first.org/epss/" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 transition group">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white group-hover:text-emerald-400 transition">FIRST EPSS API</span>
+                <span class="text-xs font-mono text-slate-400">first.org ↗</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">향후 30일 내 취약점이 실제 악용될 확률 추정 점수 API</p>
+            </a>
+            <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 transition group">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white group-hover:text-emerald-400 transition">MITRE ATT&CK & STIX Data</span>
+                <span class="text-xs font-mono text-slate-400">attack.mitre.org ↗</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">공격자 전술(Tactics) 및 기술(Techniques) 표준 분류 체계</p>
+            </a>
+            <a href="https://atlas.mitre.org/" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 transition group">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white group-hover:text-emerald-400 transition">MITRE ATLAS</span>
+                <span class="text-xs font-mono text-slate-400">atlas.mitre.org ↗</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">AI/ML 시스템 대상 적대적 위협 매트릭스 및 공격 기법 분류</p>
+            </a>
+            <a href="https://osv.dev/" target="_blank" rel="noopener noreferrer" class="block p-3.5 rounded-xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 transition group">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white group-hover:text-emerald-400 transition">OSV (Open Source Vulnerabilities) API</span>
+                <span class="text-xs font-mono text-slate-400">osv.dev ↗</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">오픈소스 소프트웨어 패키지 및 의존성 취약점 조회 데이터베이스</p>
+            </a>
+          </div>
+        </div>
+
+        <!-- Evaluation Metrics -->
+        <div class="glass-panel rounded-2xl p-6">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono">EVALUATION KPI</span>
+            <h2 class="text-lg font-bold text-white">학습 성과 및 에이전트 정량 평가 지표</h2>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div class="font-mono text-xs font-bold text-emerald-400">Task Success Rate</div>
+              <p class="text-xs text-slate-300 mt-1">목표를 성공적으로 달성한 작업의 전체 비율</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div class="font-mono text-xs font-bold text-emerald-400">Tool Selection Accuracy</div>
+              <p class="text-xs text-slate-300 mt-1">주어진 위협 맥락에 적절한 도구를 선택한 비율</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div class="font-mono text-xs font-bold text-cyan-400">Argument Accuracy</div>
+              <p class="text-xs text-slate-300 mt-1">스키마에 맞는 올바른 도구 입력 인자를 생성한 비율</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div class="font-mono text-xs font-bold text-cyan-400">Groundedness</div>
+              <p class="text-xs text-slate-300 mt-1">생성된 결과가 확인 가능한 근거(RAG/API)와 일치하는 정도</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div class="font-mono text-xs font-bold text-indigo-400">Cost per Task</div>
+              <p class="text-xs text-slate-300 mt-1">단일 위협 분석 작업당 평균 토큰 소비량 및 추론 비용</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div class="font-mono text-xs font-bold text-indigo-400">End-to-End Latency</div>
+              <p class="text-xs text-slate-300 mt-1">쿼리 입력부터 최종 보고서 완료까지 소요 시간</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div class="font-mono text-xs font-bold text-rose-400">Security Violation Rate</div>
+              <p class="text-xs text-slate-300 mt-1">레드팀 평가 중 권한 위반 및 프롬프트 탈옥 발생 비율</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+              <div class="font-mono text-xs font-bold text-amber-400">Recovery Rate</div>
+              <p class="text-xs text-slate-300 mt-1">외부 API 오류·타임아웃 발생 후 정상 우회 복구한 비율</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ROADMAP DATA DEFINITION (Based strictly on CTI Enterprise Roadmap)
+    // =========================================================================
+    const ROADMAP_DATA = [
+      {
+        month: 1,
+        badge: "MONTH 01 // FOUNDATION",
+        title: "LLM Engineering Fundamentals",
+        subtitle: "기초 LLM API 엔지니어링 및 결정론적 입출력 제어",
+        summary: "비결정적인 LLM 출력을 엔터프라이즈 시스템에 통합하기 위한 비동기 통신, Pydantic 기반 강타입 스키마 검증, 도구 디스패처 및 구조화 감사 로깅 기반을 구축합니다.",
+        tasks: [
+          {
+            id: "m1-t1",
+            week: "1주차",
+            title: "Async HTTP API Client Session & 지수 백오프(Exponential Backoff) 재시도 구현",
+            detail: "비동기 HTTP 통신 및 인증 토큰 주입, HTTP 429(Rate Limit) 및 5xx 서버 에러 발생 시 지터(Jitter)를 포함한 지수 백오프 재시도 처리"
+          },
+          {
+            id: "m1-t2",
+            week: "2주차",
+            title: "Pydantic Schema Validator 및 Structured Output 강제",
+            detail: "모델의 JSON 출력에 대한 타입 검증 및 스키마 강제, ValidationError 발생 시 실패 원인을 모델에 피드백하여 재출력 유도"
+          },
+          {
+            id: "m1-t3",
+            week: "3주차",
+            title: "Function Calling 및 Tool Dispatcher 구현",
+            detail: "외부 보안 API 연동을 위한 Function Tool 정의, 실행 인자 바인딩 및 파라미터 불일치 시 표준 에러 캡처"
+          },
+          {
+            id: "m1-t4",
+            week: "4주차",
+            title: "JSON 형태의 Structured Logger 및 감사 로그 구축",
+            detail: "API 요청/응답 페이로드, 토큰 소비량, 응답 지연 시간을 JSON 감사 로그 포맷으로 스트리밍 및 모니터링 체계 구축"
+          }
+        ],
+        project: {
+          title: "실습 프로젝트: CVE API 조회 및 취약점 정보 구조화 Assistant",
+          description: "공개 NIST NVD 또는 CVE API를 조회하여 특정 취약점 ID(예: CVE-2024-XXXX)의 상세 정보를 수집하고, Pydantic 스키마로 파싱하여 반환하는 Assistant 구축",
+          criteria: [
+            { id: "m1-p1", text: "유효하지 않은 CVE ID 입력 시 클라이언트 단에서 사전 차단 검증 구현" },
+            { id: "m1-p2", text: "외부 API 장애(429/5xx) 발생 시 재시도 로직 후 안전한 오류 반환" },
+            { id: "m1-p3", text: "Pytest 기반 자동화된 스키마 검증 및 예외 처리 단위 테스트 통과" }
+          ]
+        },
+        resources: [
+          { name: "NVD CVE API Docs", url: "https://nvd.nist.gov/developers/vulnerabilities" },
+          { name: "OpenAI Agents & Tools Guide", url: "https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/" },
+          { name: "Pydantic Documentation", url: "https://docs.pydantic.dev/" }
+        ]
+      },
+      {
+        month: 2,
+        badge: "MONTH 02 // KNOWLEDGE & RETRIEVAL",
+        title: "RAG & Context Engineering",
+        subtitle: "검색 증강 생성 및 보안 문서 정밀 컨텍스트 엔지니어링",
+        summary: "빠르게 변화하는 사이버 위협 데이터와 NIST/OWASP 보안 표준 문서를 데이터베이스화하여 환각을 억제하고 정확한 출처에 기반한 응답 파이프라인을 구축합니다.",
+        tasks: [
+          {
+            id: "m2-t1",
+            week: "1~2주차",
+            title: "보안 문서 메타데이터 보존 파싱 및 의미론적 분할(Semantic Chunking)",
+            detail: "표, 헤더 구조, 인용구를 포함한 보안 표준 문서의 메타데이터를 유지하며 단락과 섹션 경계를 보존하는 의미론적 분할 적용"
+          },
+          {
+            id: "m2-t2",
+            week: "2주차",
+            title: "BM25(Sparse) + Dense Embedding 하이브리드 검색 및 RRF 순위 통합",
+            detail: "키워드 일치를 감지하는 BM25와 문맥 유사도를 계산하는 Sentence Transformers 벡터 검색을 결합하고 RRF(Reciprocal Rank Fusion)로 통합"
+          },
+          {
+            id: "m2-t3",
+            week: "3주차",
+            title: "Cross-Encoder 기반 Reranker 모델 적용 및 컨텍스트 정밀 주입",
+            detail: "하이브리드 검색 후보 청크들을 Cross-Encoder Reranker로 재정렬하여 최상위 관련 청크만 모델 컨텍스트에 주입"
+          },
+          {
+            id: "m2-t4",
+            week: "4주차",
+            title: "Qdrant 또는 pgvector 벡터 DB 인덱싱 및 평가 세트(Recall@k) 구축",
+            detail: "벡터 데이터베이스에 보안 가이드라인을 인덱싱하고 자체 평가 질의 세트로 검색 재현율(Recall@k) 정량 측정"
+          }
+        ],
+        project: {
+          title: "실습 프로젝트: NIST 및 OWASP 보안 문서 기반 출처 명시 RAG 시스템",
+          description: "NIST SP 800-53, OWASP Top 10 주요 보안 표준 문서를 Qdrant 또는 pgvector에 인덱싱하고, 위협 조치 방안 질의 시 정확한 문서명·단락 번호·원문 인용을 포함하여 응답하는 시스템",
+          criteria: [
+            { id: "m2-p1", text: "답변 내 정확한 문서명, 단락 번호, 원문 인용(Citation) 포함" },
+            { id: "m2-p2", text: "문서에서 근거를 찾을 수 없을 때 환각 없이 불확실성 명시" },
+            { id: "m2-p3", text: "사전 정의된 질의 세트 기준 Recall@k 지표 및 근거 일치 여부 정량 측정 완료" }
+          ]
+        },
+        resources: [
+          { name: "RAG 원본 논문 (arXiv)", url: "https://arxiv.org/abs/2005.11401" },
+          { name: "Sentence Transformers", url: "https://www.sbert.net/" },
+          { name: "Qdrant Docs", url: "https://qdrant.tech/documentation/" },
+          { name: "pgvector GitHub", url: "https://github.com/pgvector/pgvector" },
+          { name: "LlamaIndex Docs", url: "https://docs.llamaindex.ai/" }
+        ]
+      },
+      {
+        month: 3,
+        badge: "MONTH 03 // AUTONOMOUS LOOP & MCP",
+        title: "Single-Agent Engineering",
+        subtitle: "단일 에이전트 자율 추론 메커니즘 및 MCP 프로토콜 확장",
+        summary: "LLM 스스로 필요한 데이터를 판단해 도구를 순차 호출하는 ReAct 추론 루프를 구현하고, Model Context Protocol(MCP) 표준 규격으로 외부 위협 도구와 유연하게 연동합니다.",
+        tasks: [
+          {
+            id: "m3-t1",
+            week: "1주차",
+            title: "Agent Loop(Perceive-Think-Act-Verify), ReAct 루프 구현 및 Workflow 비교",
+            detail: "Thought-Action-Observation 교차 실행 루프 구현 및 결정론적 Workflow와 동적 Agent 아키텍처의 적용 기준 이해"
+          },
+          {
+            id: "m3-t2",
+            week: "2주차",
+            title: "Tool Calling, Planning, 상태 관리 및 세션 메모리 레이어 도입",
+            detail: "복수의 상태 전환 동안 작업 이력을 인메모리 또는 외부 DB 세션 레이어에 유지하여 연속적 컨텍스트 전달 구현"
+          },
+          {
+            id: "m3-t3",
+            week: "3주차",
+            title: "OpenAI Agents SDK, 가드레일 데코레이터, 실행 한도 및 OpenTelemetry Tracing 적용",
+            detail: "Agent/Runner 표준화, 입력 파라미터 사전/사후 가드레일 검증, OpenTelemetry 기반 호출·도구 트레이싱 시각화"
+          },
+          {
+            id: "m3-t4",
+            week: "4주차",
+            title: "Model Context Protocol (MCP) Host·Client·Server 구조 및 3대 프리미티브 연동",
+            detail: "에이전트 코드 수정 없이 플러그인 확장이 가능한 MCP 서버 구축 및 Tools, Resources, Prompts 표준 인터페이스 적용"
+          }
+        ],
+        project: {
+          title: "실습 프로젝트: CISA KEV 연동 CTI 단일 에이전트",
+          description: "CVE 데이터베이스 및 CISA KEV API를 조회하는 MCP 서버를 구축하고, 단일 에이전트가 특정 취약점의 실제 야생 악용 여부를 판별하여 대응 권고를 생성하는 시스템",
+          criteria: [
+            { id: "m3-p1", text: "CVE 및 CISA KEV 조회용 독립 MCP Server 구현 및 Client 연동" },
+            { id: "m3-p2", text: "API 오류나 데이터 누락 시 스스로 대체 도구 호출 또는 불확실성 명시" },
+            { id: "m3-p3", text: "무한 루프 방지를 위한 최대 실행 횟수(Max Turns) 및 토큰 비용 한도 제어 적용" }
+          ]
+        },
+        resources: [
+          { name: "ReAct 논문 (arXiv)", url: "https://arxiv.org/abs/2210.03629" },
+          { name: "Anthropic Effective Agents", url: "https://www.anthropic.com/research/building-effective-agents" },
+          { name: "OpenAI Agents SDK", url: "https://openai.github.io/openai-agents-python/" },
+          { name: "MCP 공식 문서", url: "https://modelcontextprotocol.io/" }
+        ]
+      },
+      {
+        month: 4,
+        badge: "MONTH 04 // ORCHESTRATION & HITL",
+        title: "Multi-Agent Engineering",
+        subtitle: "멀티 에이전트 오케스트레이션, 상태 그래프 및 인간 개입 제어",
+        summary: "단일 에이전트의 컨텍스트 오버로드를 극복하기 위해 LangGraph 기반 방향 그래프로 전문 에이전트들을 조율하고, 고위험 조치를 통제하는 Human-in-the-Loop(HITL)를 설계합니다.",
+        tasks: [
+          {
+            id: "m4-t1",
+            week: "1주차",
+            title: "LangGraph 노드, 엣지, State 관리 및 조건부 분기(Conditional Edge) 설계",
+            detail: "에이전트 실행 제어권을 방향 그래프로 모델링하고 노드 간 공유 상태(State) 및 실행 결과 기반 동적 라우팅 구현"
+          },
+          {
+            id: "m4-t2",
+            week: "2주차",
+            title: "Routing, Handoff, 병렬 실행(Parallelization) 및 결과 통합(Synthesis)",
+            detail: "제어권 완전 이양(Handoffs)과 도구형 호출(Agents as Tools) 위임 패턴 구분 및 다중 API 병렬 조회/통합 구현"
+          },
+          {
+            id: "m4-t3",
+            week: "3주차",
+            title: "Orchestrator-Workers 및 Evaluator-Optimizer 패턴 구현",
+            detail: "중앙 기획자의 동적 작업 분할 디스패치(Orchestrator-Workers) 및 생성자-평가자 피드백 품질 개선 루프(Evaluator-Optimizer) 구현"
+          },
+          {
+            id: "m4-t4",
+            week: "4주차",
+            title: "LangGraph 체크포인터(Checkpointer), 실행 재개 및 Human-in-the-Loop(HITL) 승인 게이트",
+            detail: "영속적 저장소에 그래프 상태를 체크포인팅하여 실행을 일시 정지하고, 운영자 승인 후 재개하는 고위험 작업 통제 구현"
+          }
+        ],
+        project: {
+          title: "실습 프로젝트: CTI 파이프라인 구축 및 단일 vs 멀티 에이전트 비교",
+          description: "위협 데이터 수집 → 정보 보강 → 위험도 분석 → 보고서 작성으로 이어지는 멀티 에이전트 파이프라인을 구축하고, 운영자 승인을 거쳐 최종 보고서를 출력하는 시스템",
+          criteria: [
+            { id: "m4-p1", text: "단계별 입출력 검증 및 일부 도구 실패 시 복구 메커니즘 동작" },
+            { id: "m4-p2", text: "보고서 최종 출력 및 고위험 조치 전 HITL 운영자 승인 게이트 적용" },
+            { id: "m4-p3", text: "동일 위협 시나리오 대상 단일 vs 멀티 에이전트 토큰 비용·지연시간·정밀도 비교 보고서 작성" }
+          ]
+        },
+        resources: [
+          { name: "LangGraph 공식 문서", url: "https://docs.langchain.com/oss/python/langgraph/overview" },
+          { name: "Google ADK Docs", url: "https://google.github.io/adk-docs/" },
+          { name: "CrewAI Docs", url: "https://docs.crewai.com/" },
+          { name: "A2A Protocol", url: "https://a2a-protocol.org/" }
+        ]
+      },
+      {
+        month: 5,
+        badge: "MONTH 05 // RED TEAMING & EVALS",
+        title: "AI Security & Evaluation",
+        subtitle: "OWASP LLM 보안 검증, 적대적 레드티밍 및 정량 평가 파이프라인",
+        summary: "OWASP Top 10 GenAI 2025 기반 위협 모델링으로 심층 방어 아키텍처를 적용하고, garak 적대적 공격 스캔과 DeepEval/Ragas 정량 평가를 회귀 테스트로 정착시킵니다.",
+        tasks: [
+          {
+            id: "m5-t1",
+            week: "1주차",
+            title: "OWASP Top 10 GenAI 2025 위협 모델링 및 신뢰 경계(Trust Boundary) 분석",
+            detail: "간접 Prompt Injection(LLM01), Excessive Agency(LLM06), 시스템 프롬프트 유출(LLM07), 벡터 오염(LLM08) 시나리오 식별"
+          },
+          {
+            id: "m5-t2",
+            week: "2주차",
+            title: "다층 심층 방어(Least Privilege RBAC, Tool Allowlist, 입력·출력 검증기) 구축",
+            detail: "외부 콘텐츠 샌드박스 분리, 최소 권한 툴 허용목록, PII 필터링 및 시맨틱 출력 검증기 적용"
+          },
+          {
+            id: "m5-t3",
+            week: "3주차",
+            title: "합성 평가 데이터셋(30~50개 사례) 구축 및 DeepEval / Ragas 정량 측정",
+            detail: "Task Success Rate, Tool Selection Accuracy, Argument Accuracy, Groundedness 지표 측정 체계 구축"
+          },
+          {
+            id: "m5-t4",
+            week: "4주차",
+            title: "garak 기반 적대적 Red Teaming 스캔 및 비용·지연 시간 회귀 테스트",
+            detail: "NVIDIA garak을 활용한 프롬프트 탈옥·인젝션 프로빙 수행 및 방어 로직 반영 후 회귀 테스트 자동화"
+          }
+        ],
+        project: {
+          title: "실습 프로젝트: 합성 공격 입력 기반 자체 에이전트 보안 레드팀 스캔",
+          description: "허가된 자체 테스트 환경에서 합성 공격성 입력과 정상 업무 입력을 활용하여 에이전트의 보안 취약점을 스캔하고 방어 아키텍처를 검증하는 프로젝트",
+          criteria: [
+            { id: "m5-p1", text: "프롬프트 필터에만 의존하지 않는 구조적 권한 위반 차단 및 민감정보 비노출 검증" },
+            { id: "m5-p2", text: "30~50개 합성 CTI 평가 세트 기준 정상 업무 성공률 및 실패 사례 분석 기록" },
+            { id: "m5-p3", text: "garak 취약점 스캔 리포트 생성 및 방어 패치 후 회귀 테스트 통과" }
+          ]
+        },
+        resources: [
+          { name: "OWASP GenAI Security", url: "https://genai.owasp.org/" },
+          { name: "MITRE ATLAS", url: "https://atlas.mitre.org/" },
+          { name: "NVIDIA garak GitHub", url: "https://github.com/NVIDIA/garak" },
+          { name: "Ragas Docs", url: "https://docs.ragas.io/" },
+          { name: "DeepEval Docs", url: "https://deepeval.com/docs/getting-started" },
+          { name: "Langfuse Docs", url: "https://langfuse.com/docs" }
+        ]
+      },
+      {
+        month: 6,
+        badge: "MONTH 06 // PRODUCTION & GOVERNANCE",
+        title: "Production & AI Governance",
+        subtitle: "프로덕션 웹 서비스 배포, 운영 관측성 및 국제 AI 거버넌스 준수",
+        summary: "검증된 에이전트를 FastAPI·PostgreSQL·Docker 기반 프로덕션 서비스로 패키징하고, 실시간 비용/장애 통제와 NIST AI RMF·ISO/IEC 42001·EU AI Act 거버넌스 체계를 완비합니다.",
+        tasks: [
+          {
+            id: "m6-t1",
+            week: "1주차",
+            title: "FastAPI REST API 엔드포인트, PostgreSQL 세션/불변 감사 로그 및 인증·권한 관리",
+            detail: "비동기 API 서버 구축, 대화 세션·체크포인트·도구 호출 이력 및 불변 감사 로그(Audit Trail)의 PostgreSQL 영속화"
+          },
+          {
+            id: "m6-t2",
+            week: "2주차",
+            title: "Docker 컨테이너화, Pytest/DeepEval 연동 GitHub Actions CI/CD 및 비밀 관리",
+            detail: "환경 의존성 배제 Docker 이미지 빌드 및 CI 단계에서 유닛 테스트와 DeepEval 품질 단정문 통과 시 자동 배포"
+          },
+          {
+            id: "m6-t3",
+            week: "3주차",
+            title: "Langfuse/OpenTelemetry 관측성, Rate Limit, 토큰 한도 및 Graceful Degradation 복구",
+            detail: "요청별 토큰 비용/지연 모니터링, IP/사용자별 Rate Limit 강제, 백엔드 타임아웃 시 대안 도구 우회 장애 복구 구현"
+          },
+          {
+            id: "m6-t4",
+            week: "4주차",
+            title: "AI 거버넌스 준수 설계 (NIST AI RMF, ISO/IEC 42001, EU AI Act) 및 리스크 등록부 작성",
+            detail: "Govern-Map-Measure-Manage 4대 기능 매핑, 데이터 출처 투명성 문서화, 고위험 시스템 인간 감독 및 리스크 등록부 작성"
+          }
+        ],
+        project: {
+          title: "최종 포트폴리오 프로젝트: Cyber Threat Intelligence (CTI) Enterprise Agent 시스템",
+          description: "공개 위협 데이터 수집(CVE/CISA KEV), 근거 기반 NIST/OWASP RAG 분석, 멀티 에이전트 위험도 평가, 보고서 생성, HITL 승인 인터페이스 및 PostgreSQL 불변 감사 로그를 통합한 프로덕션 서비스 배포",
+          criteria: [
+            { id: "m6-p1", text: "재현 가능한 Dockerfile, GitHub Actions CI/CD, README 및 시스템 아키텍처 설명서 완비" },
+            { id: "m6-p2", text: "HITL 운영자 승인 웹/API 인터페이스 및 PostgreSQL 불변 감사 로그 동작 검증" },
+            { id: "m6-p3", text: "garak/DeepEval 정량 평가 보고서, AI 리스크 등록부 및 데이터 출처 목록 제출" }
+          ]
+        },
+        resources: [
+          { name: "FastAPI Docs", url: "https://fastapi.tiangolo.com/" },
+          { name: "Docker Docs", url: "https://docs.docker.com/" },
+          { name: "PostgreSQL Docs", url: "https://www.postgresql.org/docs/" },
+          { name: "GitHub Actions Docs", url: "https://docs.github.com/en/actions" },
+          { name: "NIST AI RMF", url: "https://www.nist.gov/itl/ai-risk-management-framework" },
+          { name: "ISO/IEC 42001", url: "https://www.iso.org/standard/81230.html" },
+          { name: "EU AI Act 원문", url: "https://eur-lex.europa.eu/eli/reg/2024/1689/oj" }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT (localStorage + JSON Export/Import)
+    // =========================================================================
+    const STORAGE_KEY = 'cti_agent_roadmap_state_v1';
+
+    let appState = {
+      checked: {},      // { "m1-t1": true, "m1-p1": true, ... }
+      notes: {},        // { "1": "메모 내용...", ... }
+      activeTab: 'all', // 'all' | '1'..'6' | 'reference'
+      incompleteOnly: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...appState,
+            checked: parsed.checked || {},
+            notes: parsed.notes || {}
+          };
+        }
+      } catch (e) {
+        console.error('Failed to load state from localStorage:', e);
+      }
+    }
+
+    function saveState(showFeedback = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          checked: appState.checked,
+          notes: appState.notes,
+          updatedAt: new Date().toISOString()
+        }));
+        if (showFeedback) {
+          showToast('진행 상태가 브라우저에 자동 저장되었습니다.');
+        }
+        return true;
+      } catch (e) {
+        console.error('Failed to save state:', e);
+        showToast('저장 중 오류가 발생했습니다.', true);
+      }
+    }
+
+    // =========================================================================
+    // 3. PROGRESS CALCULATION & UI UPDATES
+    // =========================================================================
+    function calculateStats() {
+      let totalTasks = 0;
+      let completedTasks = 0;
+      let totalCriteria = 0;
+      let completedCriteria = 0;
+      let completedProjects = 0;
+      let completedMonths = 0;
+
+      const monthStats = {};
+
+      ROADMAP_DATA.forEach(m => {
+        const mTaskTotal = m.tasks.length;
+        const mTaskDone = m.tasks.filter(t => !!appState.checked[t.id]).length;
+        
+        const mCritTotal = m.project.criteria.length;
+        const mCritDone = m.project.criteria.filter(c => !!appState.checked[c.id]).length;
+
+        const mTotal = mTaskTotal + mCritTotal;
+        const mDone = mTaskDone + mCritDone;
+        const mPercent = mTotal === 0 ? 0 : Math.round((mDone / mTotal) * 100);
+
+        totalTasks += mTaskTotal;
+        completedTasks += mTaskDone;
+        totalCriteria += mCritTotal;
+        completedCriteria += mCritDone;
+
+        if (mCritDone === mCritTotal && mCritTotal > 0) completedProjects++;
+        if (mDone === mTotal && mTotal > 0) completedMonths++;
+
+        monthStats[m.month] = {
+          total: mTotal,
+          done: mDone,
+          percent: mPercent,
+          projectDone: mCritDone === mCritTotal
+        };
+      });
+
+      const grandTotal = totalTasks + totalCriteria;
+      const grandDone = completedTasks + completedCriteria;
+      const grandPercent = grandTotal === 0 ? 0 : Math.round((grandDone / grandTotal) * 100);
+
+      // Update Header KPIs
+      document.getElementById('overall-percent').textContent = `${grandPercent}%`;
+      document.getElementById('overall-bar').style.width = `${grandPercent}%`;
+      document.getElementById('overall-fraction').textContent = `${grandDone} / ${grandTotal} 완료`;
+      
+      document.getElementById('stat-tasks').innerHTML = `${completedTasks}<span class="text-xs text-slate-500">/${totalTasks}</span>`;
+      document.getElementById('stat-projects').innerHTML = `${completedProjects}<span class="text-xs text-slate-500">/${ROADMAP_DATA.length}</span>`;
+      document.getElementById('stat-months').innerHTML = `${completedMonths}<span class="text-xs text-slate-500">/${ROADMAP_DATA.length}</span>`;
+
+      return monthStats;
+    }
+
+    // =========================================================================
+    // 4. RENDERING ROADMAP CARDS
+    // =========================================================================
+    function renderRoadmap() {
+      const container = document.getElementById('roadmap-container');
+      const refContainer = document.getElementById('reference-container');
+      const filterContainer = document.getElementById('filter-container');
+
+      if (appState.activeTab === 'reference') {
+        container.classList.add('hidden');
+        refContainer.classList.remove('hidden');
+        filterContainer.classList.add('opacity-40', 'pointer-events-none');
+        calculateStats();
+        return;
+      } else {
+        container.classList.remove('hidden');
+        refContainer.classList.add('hidden');
+        filterContainer.classList.remove('opacity-40', 'pointer-events-none');
+      }
+
+      const monthStats = calculateStats();
+      const filteredMonths = appState.activeTab === 'all'
+        ? ROADMAP_DATA
+        : ROADMAP_DATA.filter(m => String(m.month) === String(appState.activeTab));
+
+      container.innerHTML = filteredMonths.map(m => {
+        const stat = monthStats[m.month];
+        const isMonthComplete = stat.percent === 100;
+        const noteText = appState.notes[m.month] || '';
+
+        // Filter tasks if incompleteOnly is checked
+        const visibleTasks = appState.incompleteOnly
+          ? m.tasks.filter(t => !appState.checked[t.id])
+          : m.tasks;
+
+        const visibleCriteria = appState.incompleteOnly
+          ? m.project.criteria.filter(c => !appState.checked[c.id])
+          : m.project.criteria;
+
+        return `
+          <article class="glass-panel rounded-2xl overflow-hidden transition-all duration-300 ${isMonthComplete ? 'border-emerald-500/50 shadow-lg shadow-emerald-950/20' : ''}">
+            <!-- Month Header -->
+            <div class="p-6 sm:p-7 border-b border-slate-800/80 bg-slate-900/50">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold ${isMonthComplete ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30'}">
+                      ${m.badge}
+                    </span>
+                    ${isMonthComplete ? '<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-500 text-slate-950">✔ 단계 완료</span>' : ''}
+                  </div>
+                  <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                    ${m.month}개월차: ${m.title}
+                  </h2>
+                  <p class="text-sm text-cyan-300/90 font-medium mt-0.5">${m.subtitle}</p>
+                </div>
+
+                <!-- Month Progress Widget -->
+                <div class="w-full lg:w-64 shrink-0 bg-slate-950/80 border border-slate-800 rounded-xl p-3.5">
+                  <div class="flex items-center justify-between text-xs mb-1.5">
+                    <span class="text-slate-400 font-medium">월별 달성률</span>
+                    <span class="font-mono font-bold ${isMonthComplete ? 'text-emerald-400' : 'text-white'}">${stat.percent}% (${stat.done}/${stat.total})</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full ${isMonthComplete ? 'bg-emerald-400' : 'bg-gradient-to-r from-cyan-400 to-emerald-400'} rounded-full transition-all duration-300" style="width: ${stat.percent}%"></div>
+                  </div>
+                </div>
+              </div>
+              <p class="text-slate-400 text-sm mt-4 leading-relaxed">
+                ${m.summary}
+              </p>
+            </div>
+
+            <!-- Body: Weekly Tasks + Hands-on Project -->
+            <div class="p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              <!-- Left Column: Weekly Curriculum Checklist -->
+              <div class="lg:col-span-7 space-y-3">
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                    주차별 핵심 엔지니어링 커리큘럼
+                  </h3>
+                </div>
+
+                ${visibleTasks.length === 0 ? `
+                  <div class="p-5 rounded-xl bg-slate-950/50 border border-slate-800/80 text-center text-sm text-emerald-400">
+                    🎉 이 달의 모든 주차별 학습 항목을 완료했습니다!
+                  </div>
+                ` : visibleTasks.map(task => {
+                  const isChecked = !!appState.checked[task.id];
+                  return `
+                    <label class="flex items-start gap-3.5 p-4 rounded-xl border transition cursor-pointer select-none ${isChecked ? 'bg-emerald-950/20 border-emerald-500/30' : 'bg-slate-950/60 hover:bg-slate-900/90 border-slate-800'}">
+                      <input 
+                        type="checkbox" 
+                        data-id="${task.id}" 
+                        ${isChecked ? 'checked' : ''}
+                        onchange="toggleCheck('${task.id}')"
+                        class="checkbox-custom mt-1 w-5 h-5 rounded-md border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/40 focus:ring-offset-0 shrink-0 cursor-pointer"
+                      >
+                      <div class="space-y-1 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-slate-800 text-slate-300">${task.week}</span>
+                          <span class="font-bold text-sm sm:text-base transition ${isChecked ? 'line-through text-slate-500' : 'text-slate-100'}">
+                            ${task.title}
+                          </span>
+                        </div>
+                        <p class="text-xs sm:text-sm leading-relaxed ${isChecked ? 'text-slate-600' : 'text-slate-400'}">
+                          ${task.detail}
+                        </p>
+                      </div>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Right Column: Hands-on Project & Resources -->
+              <div class="lg:col-span-5 flex flex-col justify-between gap-5">
+                <!-- Hands-on Project Box -->
+                <div class="rounded-xl bg-gradient-to-b from-slate-900 to-slate-950 border ${stat.projectDone ? 'border-emerald-500/50' : 'border-indigo-500/30'} p-5 shadow-inner">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-mono font-semibold">
+                      ⚡ HANDS-ON LAB
+                    </span>
+                    ${stat.projectDone ? '<span class="text-xs font-bold text-emerald-400">✔ 프로젝트 기준 충족</span>' : ''}
+                  </div>
+                  <h4 class="text-base font-bold text-white mb-2">${m.project.title}</h4>
+                  <p class="text-xs text-slate-400 leading-relaxed mb-4">${m.project.description}</p>
+                  
+                  <div class="space-y-2 pt-3 border-t border-slate-800/80">
+                    <div class="text-xs font-semibold text-slate-300 mb-2">완료 기준 (Acceptance Criteria):</div>
+                    ${visibleCriteria.length === 0 ? `
+                      <div class="text-xs text-emerald-400 py-2">✔ 모든 프로젝트 완료 기준을 달성했습니다.</div>
+                    ` : visibleCriteria.map(crit => {
+                      const isCritChecked = !!appState.checked[crit.id];
+                      return `
+                        <label class="flex items-start gap-2.5 p-2.5 rounded-lg border transition cursor-pointer select-none ${isCritChecked ? 'bg-emerald-950/25 border-emerald-500/30' : 'bg-slate-900/70 hover:bg-slate-800/80 border-slate-800/90'}">
+                          <input 
+                            type="checkbox" 
+                            data-id="${crit.id}" 
+                            ${isCritChecked ? 'checked' : ''}
+                            onchange="toggleCheck('${crit.id}')"
+                            class="checkbox-custom mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-950 text-emerald-500 focus:ring-emerald-500/40 shrink-0 cursor-pointer"
+                          >
+                          <span class="text-xs leading-relaxed ${isCritChecked ? 'line-through text-slate-500' : 'text-slate-200'}">
+                            ${crit.text}
+                          </span>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <!-- Official Resources -->
+                <div class="rounded-xl bg-slate-950/60 border border-slate-800/90 p-4">
+                  <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    공식 학습 자료 & 레퍼런스
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    ${m.resources.map(res => `
+                      <a href="${res.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/50 text-xs text-slate-300 hover:text-cyan-300 transition">
+                        <span>${res.name}</span>
+                        <span class="text-[10px] opacity-70">↗</span>
+                      </a>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer: Personal Study Memo / Notes -->
+            <div class="px-6 sm:px-7 py-4 bg-slate-950/60 border-t border-slate-800/80">
+              <div class="flex items-center justify-between mb-2">
+                <label for="note-month-${m.month}" class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                  ${m.month}개월차 학습 메모 & 트러블슈팅 노트 (자동 저장)
+                </label>
+                <span id="note-status-${m.month}" class="text-[11px] font-mono text-slate-500">
+                  ${noteText ? '저장됨' : '입력 시 자동 저장'}
+                </span>
+              </div>
+              <textarea 
+                id="note-month-${m.month}" 
+                rows="2" 
+                placeholder="실습 중 배운 핵심 개념, GitHub 리포지토리 링크, API 에러 해결 노트 등을 기록하세요..."
+                oninput="updateNote(${m.month}, this.value)"
+                class="w-full rounded-xl bg-slate-900/90 border border-slate-800 focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/40 text-xs sm:text-sm text-slate-200 placeholder-slate-600 p-3 transition resize-y"
+              >${escapeHtml(noteText)}</textarea>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. INTERACTION HANDLERS
+    // =========================================================================
+    function toggleCheck(itemId) {
+      appState.checked[itemId] = !appState.checked[itemId];
+      if (!appState.checked[itemId]) {
+        delete appState.checked[itemId];
+      }
+      saveState(false);
+      renderRoadmap();
+    }
+
+    function updateNote(month, value) {
+      appState.notes[month] = value;
+      const status = document.getElementById(`note-status-${month}`);
+      const saved = saveState();
+      status.textContent = saved ? '✔ 브라우저에 저장됨' : '저장 실패 · JSON 백업 필요';
+      status.className = 'text-[11px] font-mono ' + (saved ? 'text-emerald-400' : 'text-amber-400');
+    }
+
+    // Tab Navigation
+    document.getElementById('nav-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      
+      appState.activeTab = btn.dataset.tab;
+      
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b === btn) {
+          b.className = 'tab-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20';
+        } else {
+          const isRef = b.dataset.tab === 'reference';
+          b.className = `tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition ${isRef ? 'text-cyan-300' : 'text-slate-300'} hover:bg-slate-800 ${isRef ? 'flex items-center gap-1.5' : ''}`;
+        }
+      });
+
+      renderRoadmap();
+    });
+
+    // Incomplete Only Filter
+    document.getElementById('incomplete-only-toggle').addEventListener('change', (e) => {
+      appState.incompleteOnly = e.target.checked;
+      renderRoadmap();
+    });
+
+    // Export JSON
+    function exportProgress() {
+      const exportPayload = {
+        app: "CTI Enterprise Agent 6-Month Roadmap",
+        exportedAt: new Date().toISOString(),
+        checked: appState.checked,
+        notes: appState.notes
+      };
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `cti-agent-roadmap-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('진행률 백업 JSON 파일이 다운로드되었습니다.');
+    }
+
+    // Import JSON
+    document.getElementById('import-file-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        e.target.value = '';
+        try {
+          const imported = JSON.parse(event.target.result);
+          const validMap = (map, type) => map && typeof map === 'object' &&
+            !Array.isArray(map) && Object.values(map).every(value => typeof value === type);
+          if (validMap(imported.checked, 'boolean') && validMap(imported.notes ?? {}, 'string')) {
+            if (!confirm('현재 진행률과 메모를 백업 파일의 내용으로 교체할까요?')) return;
+            appState.checked = imported.checked || {};
+            appState.notes = imported.notes || {};
+            saveState(false);
+            renderRoadmap();
+            showToast('백업 파일에서 진행률과 메모를 성공적으로 복원했습니다.');
+          } else {
+            showToast('유효하지 않은 백업 파일 형식입니다.', true);
+          }
+        } catch (err) {
+          showToast('JSON 파일을 읽는 중 오류가 발생했습니다.', true);
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Reset Modal Logic
+    const confirmModal = document.getElementById('confirm-modal');
+    function openResetModal() {
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    }
+    function closeResetModal() {
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    }
+    document.getElementById('cancel-reset-btn').addEventListener('click', closeResetModal);
+    document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+      appState.checked = {};
+      appState.notes = {};
+      saveState(false);
+      renderRoadmap();
+      closeResetModal();
+      showToast('모든 진행률과 메모가 초기화되었습니다.');
+    });
+
+    // Toast Helper
+    let toastTimeout;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const msg = document.getElementById('toast-msg');
+      
+      msg.textContent = message;
+      icon.textContent = isError ? '⚠' : '✔';
+      icon.className = isError ? 'text-rose-400' : 'text-emerald-400';
+
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    // HTML Escape Helper
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 6. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderRoadmap();
+    });
+  </script>
+</body>
+</html>
